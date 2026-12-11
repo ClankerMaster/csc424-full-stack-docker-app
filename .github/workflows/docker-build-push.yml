@@ -1,7 +1,7 @@
 name: Build and Push Docker Images
 
 on:
-  pull_request:
+  pull_wherrequest:
     branches:
       - main
     types:
@@ -27,11 +27,17 @@ jobs:
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
 
       - name: Build and push frontend
         uses: docker/build-push-action@v5
         with:
           context: ./frontend
+          platforms: linux/amd64,linux/arm64
           push: true
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/frontend:latest
@@ -41,6 +47,7 @@ jobs:
         uses: docker/build-push-action@v5
         with:
           context: ./backend
+          platforms: linux/amd64,linux/arm64
           push: true
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/backend:latest
@@ -50,6 +57,7 @@ jobs:
         uses: docker/build-push-action@v5
         with:
           context: ./nginx
+          platforms: linux/amd64,linux/arm64
           push: true
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/nginx:latest
@@ -63,7 +71,7 @@ jobs:
         env:
           SHA: ${{ needs.build-and-push.outputs.sha_short }}
           DOCKER_USER: ${{ secrets.DOCKERHUB_USERNAME }}
-          DOCKER_DEFAULT_PLATFORM: linux/amd64
+          DOCKER_DEFAULT_PLATFORM: linux/arm64
         run: |
           mkdir -p ~/deploy
           curl -fsSL -o ~/deploy/docker-compose.yml https://raw.githubusercontent.com/ClankerMaster/csc424-full-stack-docker-app/refs/heads/main/ci_docker-compose.yml
